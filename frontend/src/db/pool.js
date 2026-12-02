@@ -11,11 +11,15 @@ for (const nama of [
   if (!process.env[nama]) throw new Error(`Konfigurasi ${nama} belum diisi.`);
 }
 
+const pakaiSsl =
+  process.env.PGSSL === "true" || process.env.PGSSL === "require";
+
 export const pool = new Pool({
   max: 5,
   connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 10000,
   statement_timeout: 5000,
+  ...(pakaiSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 pool.on("error", (error) => {
