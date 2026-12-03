@@ -1,22 +1,6 @@
 import pg from "pg";
 const { Pool } = pg;
 
-const produksi = process.env.NODE_ENV === "production";
-const ssl = process.env.PGSSL ?? "disable";
-
-if (!["disable", "require"].includes(ssl)) {
-  throw new Error("PGSSL wajib disable atau require.");
-}
-
-const host = process.env.PGHOST ?? "";
-const databaseLokalAtauInternal =
-  ["localhost", "127.0.0.1"].includes(host) ||
-  host.endsWith(".railway.internal");
-
-if (produksi && !databaseLokalAtauInternal && ssl !== "require") {
-  throw new Error("Database jarak jauh pada production wajib PGSSL=require.");
-}
-
 for (const nama of [
   "PGHOST",
   "PGPORT",
@@ -24,17 +8,31 @@ for (const nama of [
   "PGUSER",
   "PGPASSWORD",
 ]) {
-  if (!process.env[nama]) {
-    throw new Error(`Konfigurasi ${nama} belum diisi.`);
-  }
+  if (!process.env[nama]) throw new Error(`Konfigurasi ${nama} belum diisi.`);
+}
+
+const host = (process.env.PGHOST || "").trim().toLowerCase();
+const isLocalOrInternal =
+  host === "localhost" ||
+  host === "127.0.0.1" ||
+  host.endsWith(".railway.internal");
+
+const pakaiSsl =
+  !isLocalOrInternal &&
+  (process.env.PGSSL === "true" ||
+    process.env.PGSSL === "require" ||
+    process.env.PGSSLMODE === "require");
+
+if (pakaiSsl && (!process.env.PGSSLMODE || process.env.PGSSLMODE === "require")) {
+  process.env.PGSSLMODE = "no-verify";
 }
 
 export const pool = new Pool({
-  ssl: ssl === "require" ? { rejectUnauthorized: false } : false,
   max: 5,
-  connectionTimeoutMillis: 15000,
+  connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 10000,
-  statement_timeout: 10000,
+  statement_timeout: 5000,
+  ...(pakaiSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 pool.on("error", (error) => {
