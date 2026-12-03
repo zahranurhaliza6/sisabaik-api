@@ -11,8 +11,22 @@ for (const nama of [
   if (!process.env[nama]) throw new Error(`Konfigurasi ${nama} belum diisi.`);
 }
 
+const diRailway = Boolean(
+  process.env.RAILWAY_ENVIRONMENT ||
+    process.env.RAILWAY_PROJECT_ID ||
+    process.env.RAILWAY_SERVICE_ID
+);
+
 const pakaiSsl =
-  process.env.PGSSL === "true" || process.env.PGSSL === "require";
+  diRailway ||
+  process.env.PGSSL === "true" ||
+  process.env.PGSSL === "require" ||
+  process.env.PGSSLMODE === "require";
+
+// Cegah pg memakai mode verifikasi sertifikat ketat dari PGSSLMODE
+if (pakaiSsl && (!process.env.PGSSLMODE || process.env.PGSSLMODE === "require")) {
+  process.env.PGSSLMODE = "no-verify";
+}
 
 export const pool = new Pool({
   max: 5,
