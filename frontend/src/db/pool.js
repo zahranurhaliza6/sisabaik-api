@@ -11,19 +11,18 @@ for (const nama of [
   if (!process.env[nama]) throw new Error(`Konfigurasi ${nama} belum diisi.`);
 }
 
-const diRailway = Boolean(
-  process.env.RAILWAY_ENVIRONMENT ||
-    process.env.RAILWAY_PROJECT_ID ||
-    process.env.RAILWAY_SERVICE_ID
-);
+const host = (process.env.PGHOST || "").trim().toLowerCase();
+const isLocalOrInternal =
+  host === "localhost" ||
+  host === "127.0.0.1" ||
+  host.endsWith(".railway.internal");
 
 const pakaiSsl =
-  diRailway ||
-  process.env.PGSSL === "true" ||
-  process.env.PGSSL === "require" ||
-  process.env.PGSSLMODE === "require";
+  !isLocalOrInternal &&
+  (process.env.PGSSL === "true" ||
+    process.env.PGSSL === "require" ||
+    process.env.PGSSLMODE === "require");
 
-// Cegah pg memakai mode verifikasi sertifikat ketat dari PGSSLMODE
 if (pakaiSsl && (!process.env.PGSSLMODE || process.env.PGSSLMODE === "require")) {
   process.env.PGSSLMODE = "no-verify";
 }
