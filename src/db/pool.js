@@ -8,11 +8,12 @@ if (!["disable", "require"].includes(ssl)) {
   throw new Error("PGSSL wajib disable atau require.");
 }
 
-const databaseLokal = ["localhost", "127.0.0.1"].includes(
-  process.env.PGHOST,
-);
+const host = process.env.PGHOST ?? "";
+const databaseLokalAtauInternal =
+  ["localhost", "127.0.0.1"].includes(host) ||
+  host.endsWith(".railway.internal");
 
-if (produksi && !databaseLokal && ssl !== "require") {
+if (produksi && !databaseLokalAtauInternal && ssl !== "require") {
   throw new Error("Database jarak jauh pada production wajib PGSSL=require.");
 }
 
@@ -28,10 +29,8 @@ for (const nama of [
   }
 }
 
-const pakaiSsl = ssl === "require" || (produksi && !databaseLokal);
-
 export const pool = new Pool({
-  ssl: pakaiSsl ? { rejectUnauthorized: false } : false,
+  ssl: ssl === "require" ? { rejectUnauthorized: false } : false,
   max: 5,
   connectionTimeoutMillis: 15000,
   idleTimeoutMillis: 10000,
