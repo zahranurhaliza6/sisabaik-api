@@ -28,12 +28,10 @@ for (const nama of [
   }
 }
 
-if (ssl === "require" && (!process.env.PGSSLMODE || process.env.PGSSLMODE === "require")) {
-  process.env.PGSSLMODE = "no-verify";
-}
+const pakaiSsl = ssl === "require" || (produksi && !databaseLokal);
 
 export const pool = new Pool({
-  ssl: ssl === "require" ? { rejectUnauthorized: false } : false,
+  ssl: pakaiSsl ? { rejectUnauthorized: false } : false,
   max: 5,
   connectionTimeoutMillis: 15000,
   idleTimeoutMillis: 10000,
